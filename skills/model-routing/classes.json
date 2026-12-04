@@ -1,0 +1,39 @@
+{
+  "hard": {
+    "label": "Trudne (architektura kodu, trudne algorytmy, bezpieczeństwo)",
+    "specialty": ["terminalbench", "frontiercode"],
+    "specialty_weight": 0.5,
+    "min_quality_ratio": 0.95
+  },
+  "standard": {
+    "label": "Standardowe (typowa implementacja, testy, refaktor)",
+    "specialty": ["terminalbench", "frontiercode"],
+    "specialty_weight": 0.5,
+    "min_quality_ratio": 0.85
+  },
+  "simple": {
+    "label": "Proste (mechaniczne zmiany, drobne poprawki)",
+    "specialty": ["terminalbench"],
+    "specialty_weight": 0.3,
+    "min_quality_ratio": 0.6
+  },
+  "research_facts": {
+    "label": "Research faktów (dokumentacja, zbieranie źródeł)",
+    "specialty": ["omniscience_nonhalluc", "omniscience_acc"],
+    "specialty_weight": 0.5,
+    "min_quality_ratio": 0.6
+  },
+  "research_judgment": {
+    "label": "Research z ważeniem sprzecznych źródeł (prawo, koszty)",
+    "specialty": ["omniscience_acc", "omniscience_nonhalluc"],
+    "specialty_weight": 0.5,
+    "min_quality_ratio": 0.85
+  },
+  "review": {
+    "label": "Przegląd kodu (zawsze inna rodzina niż autor)",
+    "specialty": ["terminalbench", "frontiercode"],
+    "specialty_weight": 0.5,
+    "min_quality_ratio": 0.9,
+    "cross_family": true
+  }
+}

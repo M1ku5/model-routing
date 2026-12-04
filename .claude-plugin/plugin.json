@@ -1,0 +1,10 @@
+{
+  "name": "model-routing",
+  "version": "0.1.0",
+  "description": "Pobiera benchmarki modeli (Artificial Analysis i inne) i wylicza routing delegowania w T3 Code: model i wysiłek dla każdej klasy zadań, zapas i przegląd innej rodziny.",
+  "author": { "name": "M1ku5" },
+  "repository": "https://github.com/M1ku5/model-routing",
+  "license": "MIT",
+  "keywords": ["routing", "benchmarks", "artificial-analysis", "t3code", "delegation"],
+  "skills": ["./skills/model-routing"]
+}

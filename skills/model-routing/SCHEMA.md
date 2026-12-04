@@ -1,0 +1,63 @@
+# Formaty plików
+
+Wszystkie pliki leżą w katalogu wyjścia projektu (domyślnie `docs/agents/routing/`).
+
+## Migawka benchmarków (`snapshot-<źródło>-<data>.json`)
+
+```json
+{
+  "fetched_at": "2026-12-04T16:30:00Z",
+  "sources": [{"id": "aa-web", "url": "https://artificialanalysis.ai/models/claude-opus-5-5", "fetched_at": "…", "attribution": "Artificial Analysis"}],
+  "rows": [
+    {"slug": "claude-opus-5-5", "variant": "high", "name": "Claude Opus 5.5 (High)", "source": "aa-web",
+     "metrics": {"intelligence": 52, "output_tokens_m": 56.1, "price_in": 4, "price_out": 20,
+                 "tps": 106, "time_per_task_min": 9.4,
+                 "terminalbench": null, "frontiercode": null,
+                 "omniscience_acc": null, "omniscience_nonhalluc": null, "cost_per_task_usd": null}}
+  ]
+}
+```
+
+- `slug`: slug strony modelu w Artificial Analysis, bez wariantu (`claude-opus-5-5`, `gpt-6-2-sol`).
+- `variant`: `low` | `medium` | `high` | `xhigh` | `max` | `default` (model bez poziomów wysiłku).
+- `metrics`: liczby albo `null`; nigdy nie zgaduj. Procenty jako liczby 0–100 (`59.1`, nie `0.591`).
+  - `intelligence`: Artificial Analysis Intelligence Index wariantu.
+  - `output_tokens_m`: miliony tokenów wyjścia zużyte na przebieg indeksu (podstawa kosztu).
+  - `price_in`, `price_out`: USD za 1M tokenów.
+  - `terminalbench`, `frontiercode`, `omniscience_acc`, `omniscience_nonhalluc`: wyniki pojedynczych
+    benchmarków (zwykle tylko wariant nagłówkowy). Inne źródła mogą dodać własne klucze; użyj ich w
+    `specialty` klasy.
+- Kilka migawek scala `route.py`: późniejszy plik nadpisuje niepuste pola, a źródło każdego pola trafia do `provenance`.
+
+## Kandydaci (`candidates.json`, z `scripts/candidates.py`)
+
+```json
+{"candidates": [{"provider": "claudeAgent", "model": "claude-opus-5-5", "effort_option": "effort",
+                 "effort": "high", "slug": "claude-opus-5-5", "variant": "high", "family": "anthropic"}]}
+```
+
+`aliases.json` (opcjonalny, w katalogu wyjścia) poprawia zgadywanie:
+`{"codex:gpt-6.2-sol": {"slug": "gpt-6-2-sol", "family": "openai"}, "antigravity:claude-sonnet-4-6": {"skip": true}}`.
+Pole `variants` mapuje wartość wysiłku T3 na wariant AA, gdy nazwy się różnią (`{"variants": {"high": "xhigh"}}`).
+
+## Polityka (`policy.json`)
+
+```json
+{
+  "primary_family": "anthropic",
+  "banned_models": ["claude-sonnet-5-5", "claude-fable-5-2"],
+  "banned_efforts": ["max", "ultra", "ultracode", "ultrathink"],
+  "excluded_providers": ["cursor"],
+  "exclude": ["antigravity:claude-*", "opencode:*"],
+  "classes": {"research_facts": {"min_quality_ratio": 0.5}},
+  "notes": "Dlaczego tak: decyzje użytkownika z datami."
+}
+```
+
+`classes` nadpisuje pola z domyślnego `classes.json` skilla dla jednej klasy.
+
+## Routing (`routing.json`, `routing.md`, z `scripts/route.py`)
+
+`routing.json` ma pola `generated_at`, `snapshot_fetched_at`, `sources`, `policy`, `classes`
+(dla każdej klasy: `primary`, `fallback`, `unconstrained`, `threshold`, `notes`; dla klasy z `cross_family`:
+`by_author_family`), `skipped` i `summary`. `summary` to jedna linia do hooka limitów projektu.

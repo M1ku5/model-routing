@@ -1,0 +1,14 @@
+{
+  "name": "model-routing",
+  "owner": { "name": "M1ku5" },
+  "description": "Routing modeli z benchmarków dla delegowania w T3 Code.",
+  "plugins": [
+    {
+      "name": "model-routing",
+      "source": "./",
+      "description": "Benchmarki modeli → routing delegowania (klasy zadań, zapas, przegląd innej rodziny).",
+      "category": "productivity",
+      "keywords": ["routing", "benchmarks", "delegation"]
+    }
+  ]
+}
