@@ -50,11 +50,18 @@ Pole `variants` mapuje wartość wysiłku T3 na wariant AA, gdy nazwy się róż
   "excluded_providers": ["cursor"],
   "exclude": ["antigravity:claude-*", "opencode:*"],
   "classes": {"research_facts": {"min_quality_ratio": 0.5}},
+  "pins": {"hard": {"primary": {"provider": "claudeAgent", "model": "claude-opus-5-5", "effort": "high"}}},
   "notes": "Dlaczego tak: decyzje użytkownika z datami."
 }
 ```
 
 `classes` nadpisuje pola z domyślnego `classes.json` skilla dla jednej klasy.
+
+`pins` utrwala decyzje użytkownika, które mają przetrwać odświeżenie benchmarków. Klucze: klasa →
+`primary` / `fallback` (klasy zwykłe) albo rodzina autora (klasa z `cross_family`), wartość:
+`{"provider": "claudeAgent", "model": "claude-opus-5-5", "effort": "high"}`. `route.py` stawia przypięty
+wybór, oznacza go `pinned: true` i zapisuje w `notes`, co wskazałby benchmark — to podstawa do rozmowy
+przy następnym odświeżeniu, nie powód do samodzielnej zmiany.
 
 ## Routing (`routing.json`, `routing.md`, z `scripts/route.py`)
 

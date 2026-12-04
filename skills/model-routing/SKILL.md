@@ -44,9 +44,11 @@ Formaty plików: [SCHEMA.md](SCHEMA.md). Źródła i sposób pobierania: [SOURCE
 5. **Propozycja dla użytkownika.** Pokaż tabelę z `routing.md` i **różnice względem obecnych reguł**
    projektu: co się zmienia, dlaczego (liczby), gdzie preferencja rodziny kosztuje jakość lub limit
    (kolumna „bez preferencji rodziny”), których kandydatów pominięto z braku danych. Pytaj o każdą zmianę
-   osobno, z rekomendacją.
+   osobno, z rekomendacją. Wybory przypięte w `policy.json` (`pins`) to wcześniejsze decyzje użytkownika:
+   pokaż, co mówi o nich nowa migawka, i zapytaj, czy nadal obowiązują.
 
-6. **Zapis po akceptacji.** Zostaw `routing.json`, `routing.md`, migawki i `policy.json` w katalogu wyjścia,
+6. **Zapis po akceptacji.** Decyzje odbiegające od wyniku benchmarku zapisz jako `pins` w `policy.json`
+   i przelicz `route.py`. Zostaw `routing.json`, `routing.md`, migawki i `policy.json` w katalogu wyjścia,
    przenieś zaakceptowane wybory do dokumentu reguł delegowania projektu (tabela tierów) i wpisz datę
    migawki. Jeśli hook limitów projektu czyta `routing.json`, linia `summary` trafi do kontekstu sama.
    *Gotowe, gdy* dokument reguł i `routing.json` mówią to samo, a `routing.md` ma atrybucję Artificial Analysis.

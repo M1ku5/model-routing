@@ -99,6 +99,26 @@ def slim(c):
     return {k: c.get(k) for k in ("provider", "model", "effort", "effort_option", "family", "quality", "cost", "time", "slug", "variant")}
 
 
+def resolve_pin(pin, pool, skipped):
+    """Przypięty wybór z polityki: kandydat z puli albo minimalny opis, gdy brak mu danych."""
+    same = lambda c: c["provider"] == pin["provider"] and c["model"] == pin["model"] and (c.get("effort") or None) == (pin.get("effort") or None)
+    match = next((c for c in pool if same(c)), None)
+    if match:
+        return {**slim(match), "pinned": True}, None
+    why = next((c["reason"] for c in skipped if same(c)), "brak wśród kandydatów")
+    return {**{k: pin.get(k) for k in ("provider", "model", "effort")}, "quality": None, "cost": None, "pinned": True}, why
+
+
+def apply_pin(entry, key, pin, pool, skipped, notes, label):
+    chosen, why = resolve_pin(pin, pool, skipped)
+    bench = entry.get(key)
+    if bench and (bench["provider"], bench["model"], bench.get("effort")) != (chosen["provider"], chosen["model"], chosen.get("effort")):
+        notes.append(f"{label}: przypięty {describe(chosen)}, benchmark wskazuje {describe(bench)}")
+    if why:
+        notes.append(f"{label}: przypięty {describe(chosen)} — {why}")
+    entry[key] = chosen
+
+
 def route(rows, candidates, policy, classes):
     joined, skipped = [], []
     for c in candidates:
@@ -141,6 +161,8 @@ def route(rows, candidates, policy, classes):
             for fam in families:
                 p = pick([c for c in pool if c["family"] != fam], thr)
                 entry["by_author_family"][fam] = slim(p)
+            for fam, pin in policy.get("pins", {}).get(name, {}).items():
+                apply_pin(entry["by_author_family"], fam, pin, pool, skipped, notes, f"autor {fam}")
         else:
             unconstrained = pick(pool, thr)
             primary = pick([c for c in pool if c["family"] == pref], thr) if pref else unconstrained
@@ -153,6 +175,10 @@ def route(rows, candidates, policy, classes):
                 fallback = max(others, key=lambda c: (c["quality"], -c["cost"]))
                 notes.append(f"zapas poniżej progu: {describe(fallback)} (q {fallback['quality']})")
             entry.update(primary=slim(primary), fallback=slim(fallback), unconstrained=slim(unconstrained))
+            for key in ("primary", "fallback"):
+                pin = policy.get("pins", {}).get(name, {}).get(key)
+                if pin:
+                    apply_pin(entry, key, pin, pool, skipped, notes, key)
         out[name] = entry
     return out, skipped
 
@@ -175,10 +201,15 @@ def to_md(doc):
          "Dane benchmarków: [Artificial Analysis](https://artificialanalysis.ai) (wymagana atrybucja).", "",
          "Jakość = indeks inteligencji wariantu × siła modelu w specjalności klasy; koszt = tokeny wyjścia "
          "przy przebiegu indeksu × cena wyjścia (USD, przybliżenie zużycia limitu). Wybór: najtańszy kandydat "
-         "z jakością ≥ próg klasy.", "",
+         "z jakością ≥ próg klasy. 📌 = wybór przypięty polityką (decyzja użytkownika), mimo wskazań benchmarku.", "",
          "| Klasa | Próg | Pierwszy wybór | Zapas (inna rodzina) | Najlepszy bez preferencji rodziny |",
          "|---|---|---|---|---|"]
-    fmt = lambda c: "—" if not c else f"{describe(c)} (q {c['quality']}, ${c['cost']})"
+    def fmt(c):
+        if not c:
+            return "—"
+        tag = " 📌" if c.get("pinned") else ""
+        data = f"q {c['quality']}, ${c['cost']}" if c.get("quality") is not None else "brak danych"
+        return f"{describe(c)}{tag} ({data})"
     review_rows = []
     for name, e in doc["classes"].items():
         if "by_author_family" in e:

@@ -68,6 +68,21 @@ class RouteTest(unittest.TestCase):
         self.assertEqual(res["hard"]["fallback"]["model"], "big")
         self.assertTrue(any("poniżej progu" in n for n in res["hard"]["notes"]))
 
+    def test_pins_override_and_explain(self):
+        pins = {"hard": {"primary": {"provider": "a", "model": "big", "effort": "high"}},
+                "review": {"A": {"provider": "o", "model": "rival", "effort": "high"}}}
+        res, _ = self.run_route({"pins": pins})
+        self.assertEqual((res["hard"]["primary"]["model"], res["hard"]["primary"]["effort"]), ("big", "high"))
+        self.assertTrue(res["hard"]["primary"]["pinned"])
+        self.assertEqual(res["hard"]["unconstrained"]["model"], "rival")
+        self.assertTrue(any("benchmark wskazuje" in n for n in res["hard"]["notes"]))
+        self.assertTrue(res["review"]["by_author_family"]["A"]["pinned"])
+
+    def test_pin_on_banned_candidate_is_reported(self):
+        res, _ = self.run_route({"banned_efforts": ["max"], "pins": {"hard": {"primary": {"provider": "a", "model": "big", "effort": "max"}}}})
+        self.assertIsNone(res["hard"]["primary"]["quality"])
+        self.assertTrue(any("zakazany" in n for n in res["hard"]["notes"]))
+
     def test_review_is_cross_family(self):
         res, _ = self.run_route({})
         by = res["review"]["by_author_family"]
