@@ -11,8 +11,12 @@ i recenzenta z innej rodziny niż autor.
   i odfiltrowane polityką projektu (`policy.json`: preferowana rodzina, zakazane modele/wysiłki, dostawcy).
 - **Jakość:** indeks Artificial Analysis Intelligence Index danego wariantu × siła modelu w specjalności klasy
   (np. Terminal-Bench i FrontierCode dla kodu, Omniscience dla researchu).
-- **Koszt:** tokeny wyjścia zużyte na przebieg indeksu × cena wyjścia, jako przybliżenie zużycia limitu subskrypcji.
-- **Wybór:** najtańszy kandydat z jakością ≥ próg klasy (`classes.json`). Decyzję o zmianie reguł podejmuje człowiek.
+- **Koszt:** tokeny wyjścia zużyte na przebieg indeksu × cena wyjścia, podzielone przez cenę planu subskrypcji
+  dostawcy — udział w limicie, porównywalny między np. Claude Max i ChatGPT Plus.
+- **Wybór:** najtańszy kandydat z jakością ≥ próg klasy (`classes.json`). Decyzje człowieka przypina się w
+  polityce (`pins`) i przetrwają odświeżenie; `routing.md` pokazuje obok, co wskazałby benchmark.
+- **Hook limitów** (`hooks/limits-context.sh`): w każdej turze wstawia do kontekstu limity subskrypcji z T3, tempo
+  zużycia tygodnia i routing, a przy zapasie lub ciasnocie — korektę wysiłku z `pace`.
 
 ## Instalacja
 
@@ -31,6 +35,7 @@ Albo lokalnie: `ln -s "$PWD/skills/model-routing" ~/.claude/skills/model-routing
 - `skills/model-routing/SOURCES.md`, `SCHEMA.md`: źródła benchmarków i formaty plików
 - `skills/model-routing/classes.json`: domyślne klasy zadań i progi
 - `skills/model-routing/scripts/`: `candidates.py`, `fetch_aa.py`, `route.py` (Python, tylko stdlib)
+- `skills/model-routing/hooks/limits-context.sh`: szablon hooka limitów dla projektów
 - testy: `python3 -I -m unittest discover -s skills/model-routing/tests`
 
 Dane benchmarków: [Artificial Analysis](https://artificialanalysis.ai). Ich API wymaga atrybucji źródła.

@@ -96,7 +96,7 @@ def pick(pool, threshold):
 def slim(c):
     if c is None:
         return None
-    return {k: c.get(k) for k in ("provider", "model", "effort", "effort_option", "family", "quality", "cost", "time", "slug", "variant")}
+    return {k: c.get(k) for k in ("provider", "model", "effort", "effort_option", "family", "quality", "cost", "cost_usd", "time", "slug", "variant")}
 
 
 def resolve_pin(pin, pool, skipped):
@@ -119,6 +119,19 @@ def apply_pin(entry, key, pin, pool, skipped, notes, label):
     entry[key] = chosen
 
 
+def plan_cost(cost_usd, provider, policy):
+    """Koszt względem budżetu dostawcy: przy subskrypcjach USD API / cena planu (udział w limicie).
+
+    Bez sekcji `subscriptions` zostaje surowy koszt w USD. Dostawca spoza listy dostaje
+    `default_usd_month` (domyślnie najdroższy plan z listy), żeby nie wyglądał na darmowego.
+    """
+    subs = policy.get("subscriptions") or {}
+    if not subs:
+        return round(cost_usd, 2)
+    usd = (subs.get(provider) or {}).get("usd_month") or policy.get("default_usd_month") or max(v.get("usd_month", 0) for v in subs.values())
+    return round(cost_usd / usd, 2)
+
+
 def route(rows, candidates, policy, classes):
     joined, skipped = [], []
     for c in candidates:
@@ -135,7 +148,8 @@ def route(rows, candidates, policy, classes):
         if m.get("intelligence") is None or cost is None:
             skipped.append({**c, "reason": "brak indeksu lub kosztu (tokeny wyjścia × cena wyjścia)"})
             continue
-        joined.append({**c, "intelligence": m["intelligence"], "cost": round(cost, 2), "time": m.get("time_per_task_min")})
+        joined.append({**c, "intelligence": m["intelligence"], "cost_usd": round(cost, 2),
+                       "cost": plan_cost(cost, c["provider"], policy), "time": m.get("time_per_task_min")})
 
     pref = policy.get("primary_family")
     out = {}
@@ -200,7 +214,8 @@ def to_md(doc):
          f"Wygenerowano {doc['generated_at']} z migawek z {doc['snapshot_fetched_at']}. "
          "Dane benchmarków: [Artificial Analysis](https://artificialanalysis.ai) (wymagana atrybucja).", "",
          "Jakość = indeks inteligencji wariantu × siła modelu w specjalności klasy; koszt = tokeny wyjścia "
-         "przy przebiegu indeksu × cena wyjścia (USD, przybliżenie zużycia limitu). Wybór: najtańszy kandydat "
+         "przy przebiegu indeksu × cena wyjścia (USD API), a przy subskrypcjach podzielony przez cenę planu "
+         "dostawcy (`k` = udział w limicie, porównywalny między dostawcami). Wybór: najtańszy kandydat "
          "z jakością ≥ próg klasy. 📌 = wybór przypięty polityką (decyzja użytkownika), mimo wskazań benchmarku.", "",
          "| Klasa | Próg | Pierwszy wybór | Zapas (inna rodzina) | Najlepszy bez preferencji rodziny |",
          "|---|---|---|---|---|"]
@@ -208,7 +223,8 @@ def to_md(doc):
         if not c:
             return "—"
         tag = " 📌" if c.get("pinned") else ""
-        data = f"q {c['quality']}, ${c['cost']}" if c.get("quality") is not None else "brak danych"
+        k = f", k {c['cost']}" if c.get("cost") != c.get("cost_usd") else ""
+        data = f"q {c['quality']}, ${c['cost_usd']}{k}" if c.get("quality") is not None else "brak danych"
         return f"{describe(c)}{tag} ({data})"
     review_rows = []
     for name, e in doc["classes"].items():
@@ -218,6 +234,18 @@ def to_md(doc):
             continue
         L.append(f"| {name} | {e.get('threshold', '—')} | {fmt(e.get('primary'))} | {fmt(e.get('fallback'))} | {fmt(e.get('unconstrained'))} |")
     L += review_rows
+    if doc.get("subscriptions"):
+        L += ["", "## Subskrypcje", ""] + [f"- `{p}`: {v.get('plan', '?')} ({v.get('usd_month')} USD/mies.)" + (f" — {v['role']}" if v.get("role") else "")
+                                           for p, v in doc["subscriptions"].items()]
+    pace = doc.get("pace") or {}
+    if pace:
+        L += ["", "## Tempo zużycia (stosuje hook limitów)", "",
+              f"Zapas, gdy tydzień zużyty o ≥ {pace.get('headroom_points')} pkt mniej niż upłynęło czasu; ciasno, gdy o ≥ "
+              f"{pace.get('tight_points')} pkt więcej.", ""]
+        for mode, label in (("headroom", "zapas → podnieś"), ("tight", "ciasno → obniż")):
+            for prov, ch in (pace.get(mode) or {}).items():
+                for cls, c in ch.items():
+                    L.append(f"- {prov}, {label}: {cls} → {describe(c)}" + (f" ({c['note']})" if c.get("note") else ""))
     notes = [f"- **{n}:** {x}" for n, e in doc["classes"].items() for x in e.get("notes", [])]
     if notes:
         L += ["", "## Uwagi", ""] + notes
@@ -245,6 +273,9 @@ def main(argv=None):
         "policy": policy,
         "classes": result,
         "skipped": skipped,
+        "subscriptions": policy.get("subscriptions"),
+        "pace": policy.get("pace"),
+        "limits": policy.get("limits"),
         "summary": summary_line(result),
     }
     with open(a.out_json, "w", encoding="utf-8") as f:

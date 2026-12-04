@@ -83,6 +83,13 @@ class RouteTest(unittest.TestCase):
         self.assertIsNone(res["hard"]["primary"]["quality"])
         self.assertTrue(any("zakazany" in n for n in res["hard"]["notes"]))
 
+    def test_subscription_cost_changes_pick(self):
+        # bez subskrypcji hard → rival max (600 < 4000); gdy plan A jest 10× większy: big max 4000/100=40 < rival 600/10=60
+        res, _ = self.run_route({"subscriptions": {"a": {"usd_month": 100}, "o": {"usd_month": 10}}})
+        self.assertEqual(res["hard"]["primary"]["model"], "big")
+        self.assertEqual(res["hard"]["primary"]["cost"], 40.0)
+        self.assertEqual(res["hard"]["primary"]["cost_usd"], 4000.0)
+
     def test_review_is_cross_family(self):
         res, _ = self.run_route({})
         by = res["review"]["by_author_family"]

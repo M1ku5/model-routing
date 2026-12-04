@@ -57,6 +57,22 @@ Pole `variants` mapuje wartość wysiłku T3 na wariant AA, gdy nazwy się róż
 
 `classes` nadpisuje pola z domyślnego `classes.json` skilla dla jednej klasy.
 
+`subscriptions` (`{"claudeAgent": {"plan": "Claude Max 5x", "usd_month": 100, "role": "…"}}`) zmienia koszt na
+udział w planie: koszt USD API / `usd_month` dostawcy (`k` w `routing.md`). Dostawca spoza listy dostaje
+`default_usd_month` (domyślnie najdroższy plan), więc dostawców bez subskrypcji lepiej wykluczyć
+(`excluded_providers`). Lista dostawców w `subscriptions` to też lista, którą śledzi hook limitów.
+
+`limits` (`week_block` 85, `session_no_parallel` 80, `session_block` 100) i `pace` czyta hook:
+
+```json
+"pace": {"headroom_points": 20, "tight_points": 10,
+         "headroom": {"claudeAgent": {"hard": {"provider": "claudeAgent", "model": "claude-opus-5-5", "effort": "xhigh"}}},
+         "tight": {"codex": {"review": {"provider": "acpRegistry_mistral_vibe", "model": "mistral-large-4-0-3", "effort": "high", "note": "…"}}}}
+```
+
+Zapas (`headroom`) obowiązuje, gdy zużycie tygodnia jest o ≥ `headroom_points` pkt niższe niż odsetek tygodnia,
+który minął; ciasno (`tight`), gdy o ≥ `tight_points` wyższe albo sesja przekracza `session_no_parallel`.
+
 `pins` utrwala decyzje użytkownika, które mają przetrwać odświeżenie benchmarków. Klucze: klasa →
 `primary` / `fallback` (klasy zwykłe) albo rodzina autora (klasa z `cross_family`), wartość:
 `{"provider": "claudeAgent", "model": "claude-opus-5-5", "effort": "high"}`. `route.py` stawia przypięty
@@ -67,4 +83,5 @@ przy następnym odświeżeniu, nie powód do samodzielnej zmiany.
 
 `routing.json` ma pola `generated_at`, `snapshot_fetched_at`, `sources`, `policy`, `classes`
 (dla każdej klasy: `primary`, `fallback`, `unconstrained`, `threshold`, `notes`; dla klasy z `cross_family`:
-`by_author_family`), `skipped` i `summary`. `summary` to jedna linia do hooka limitów projektu.
+`by_author_family`), `skipped`, kopie `subscriptions`, `limits`, `pace` z polityki i `summary` — jedną linię,
+którą hook limitów wstawia do kontekstu.

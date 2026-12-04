@@ -17,8 +17,9 @@ Formaty plików: [SCHEMA.md](SCHEMA.md). Źródła i sposób pobierania: [SOURCE
 
 1. **Katalog wyjścia i polityka.** Domyślnie `docs/agents/routing/` w bieżącym repo. Jeśli jest tam
    `policy.json`, pokaż go i zapytaj, czy nadal obowiązuje. Jeśli nie ma, ustal z użytkownikiem i zapisz:
-   preferowana rodzina (pierwszy wybór), zakazane modele i poziomy wysiłku, wykluczeni dostawcy
-   (dane projektu, darmowe chmury), zmiany progów klas. Źródłem są istniejące reguły projektu (np.
+   subskrypcje (plan i cena miesięczna każdego dostawcy — od nich zależy koszt), preferowana rodzina,
+   zakazane modele i poziomy wysiłku, wykluczeni dostawcy (bez subskrypcji, dane projektu, darmowe chmury),
+   korekty według tempa zużycia (`pace`), zmiany progów klas. Źródłem są istniejące reguły projektu (np.
    `docs/agents/delegowanie.md`) — zacytuj je zamiast pytać o to, co już tam jest.
    *Gotowe, gdy* `policy.json` istnieje i użytkownik go potwierdził.
 
@@ -50,8 +51,11 @@ Formaty plików: [SCHEMA.md](SCHEMA.md). Źródła i sposób pobierania: [SOURCE
 6. **Zapis po akceptacji.** Decyzje odbiegające od wyniku benchmarku zapisz jako `pins` w `policy.json`
    i przelicz `route.py`. Zostaw `routing.json`, `routing.md`, migawki i `policy.json` w katalogu wyjścia,
    przenieś zaakceptowane wybory do dokumentu reguł delegowania projektu (tabela tierów) i wpisz datę
-   migawki. Jeśli hook limitów projektu czyta `routing.json`, linia `summary` trafi do kontekstu sama.
-   *Gotowe, gdy* dokument reguł i `routing.json` mówią to samo, a `routing.md` ma atrybucję Artificial Analysis.
+   migawki. Hook limitów: skopiuj `hooks/limits-context.sh` do `tools/hooks/` projektu i podepnij w
+   `.claude/settings.json` pod `SessionStart`, `UserPromptSubmit` i `PostToolUse` (matcher
+   `Agent|mcp__t3-code__delegate_task`); uruchom go raz ręcznie (`echo '{}' | bash tools/hooks/limits-context.sh`).
+   *Gotowe, gdy* dokument reguł i `routing.json` mówią to samo, hook wypisuje linię z routingiem, a `routing.md`
+   ma atrybucję Artificial Analysis.
 
 ## Kiedy odświeżać
 
